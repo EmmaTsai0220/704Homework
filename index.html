@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>704 生物作業訂正狀況</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
+  <script>
+    // ===== 設定：只需要改這一行 =====
+    // 貼上「家長查詢用」Apps Script 部署後的網址（以 /exec 結尾）
+    window.PUBLIC_URL = '';
+  </script>
+  <style>
+    :root {
+      --bg: #EAF0EE; --surface: #FFFFFF; --ink: #1C2B33; --muted: #5B6A71; --line: #CCD8D4;
+      --action: #1F5A6B; --ok: #2E8B57; --fix: #B0731A; --miss: #C2416B; --blank: #98A6AB;
+      --r: 10px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 'Noto Sans TC', system-ui, sans-serif; }
+    button, input, select { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 16px 20px; }
+    .head { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font-family: 'Noto Serif TC', serif; font-weight: 900; font-size: 1.5rem; }
+    .meta { margin: 2px 0 0; color: var(--muted); font-size: .88rem; }
+    .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+    .btn.primary { background: var(--action); border-color: var(--action); color: #fff; }
+    main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 18px; }
+    main > * { min-width: 0; }
+    .block { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; }
+    h2 { margin: 0 0 4px; font-size: 1.2rem; }
+    .hint { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row input { width: 8em; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 1.1rem; }
+    .row select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .st { display: inline-block; min-width: 3.6em; text-align: center; padding: 2px 8px; border-radius: 999px; font-size: .85rem; font-weight: 500; color: #fff; }
+    .st-ok { background: var(--ok); } .st-fix { background: var(--fix); } .st-miss { background: var(--miss); }
+    .st-blank { color: var(--blank); box-shadow: inset 0 0 0 1px var(--blank); }
+    .legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+
+    .result { margin-top: 14px; }
+    .result:empty { display: none; }
+    .card { border: 1px solid var(--line); border-left: 5px solid var(--action); border-radius: 6px; padding: 12px 16px; }
+    .card h3 { margin: 0 0 8px; font-size: 1.15rem; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .card h3 .count { color: var(--miss); font-size: .9rem; }
+    .card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-width: 360px; }
+    .card li { display: flex; justify-content: space-between; gap: 12px; }
+    .good { color: var(--ok); font-weight: 500; margin: 0; }
+    .err { color: var(--miss); margin: 0; }
+
+    .pending { display: grid; gap: 10px; }
+    .pending-item { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 10px; align-items: baseline; }
+    .pending-item h3 { margin: 0; font-size: .95rem; }
+    .pending-item p { margin: 0; }
+    .no { display: inline-block; min-width: 2.2em; margin: 0 6px 4px 0; padding: 0 6px; border-radius: 4px; text-align: center; font-weight: 700; }
+    .no.fix { color: var(--fix); background: #F7EEDF; }
+    .no.miss { color: var(--miss); background: #F7E3EA; }
+    .all-ok { color: var(--ok); }
+    .muted { color: var(--muted); }
+
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 6px; max-height: 75vh; }
+    table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+    th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+    thead th { position: sticky; top: 0; background: var(--surface); z-index: 2; }
+    tbody th { position: sticky; left: 0; background: var(--surface); z-index: 1; font-weight: 500; }
+    tr.hl th, tr.hl td { background: #E6F0F2; }
+    @media (max-width: 600px) {
+      header { padding: 12px 16px; }
+      main { padding: 16px; }
+      .block { padding: 16px; }
+      h1 { font-size: 1.25rem; }
+      .pending-item { grid-template-columns: 1fr; gap: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="head">
+      <div>
+        <h1>704 生物作業訂正狀況</h1>
+        <p id="meta" class="meta">載入中…</p>
+      </div>
+      <div class="row">
+        <select id="tabSel" aria-label="段考" hidden></select>
+        <button id="refresh" class="btn" type="button">重新整理</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="block">
+      <h2>查詢座號</h2>
+      <p class="hint">輸入座號，查看還有哪些作業需要訂正或補交。</p>
+      <form id="lookup" class="row">
+        <input id="q" type="text" inputmode="numeric" placeholder="例如 9" autocomplete="off" aria-label="座號">
+        <button class="btn primary" type="submit">查詢</button>
+      </form>
+      <div id="result" class="result" aria-live="polite"></div>
+    </section>
+
+    <section class="block">
+      <h2>還沒完成的座號</h2>
+      <p class="hint">新的作業排在最上面。</p>
+      <div class="legend"><span class="st st-fix">未訂正</span><span class="st st-miss">缺交</span></div>
+      <div id="pending" class="pending"></div>
+    </section>
+
+    <section class="block">
+      <h2>總表</h2>
+      <div class="legend">
+        <span class="st st-ok">OK</span><span class="st st-fix">未訂正</span><span class="st st-miss">缺交</span><span class="st st-blank">未登記</span>
+      </div>
+      <div class="table-wrap"><table id="table"></table></div>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const ST = { 'OK': ['st-ok', 'OK'], '未訂正': ['st-fix', '未訂正'], '缺交': ['st-miss', '缺交'], '': ['st-blank', '—'] };
+    let data = null;
+    let tab = '';
+    let busy = false;
+
+    async function load(manual) {
+      if (busy) return;
+      if (!window.PUBLIC_URL) { $('#meta').textContent = '尚未設定資料來源（請在 index.html 填入網址）'; return; }
+      busy = true;
+      $('#refresh').disabled = true;
+      $('#refresh').textContent = '更新中…';
+      try {
+        const q = new URLSearchParams({ _: Date.now() });
+        if (tab) q.set('tab', tab);
+        const res = await fetch(window.PUBLIC_URL + '?' + q, { cache: 'no-store' });
+        if (!res.ok) throw new Error('連線失敗（' + res.status + '）');
+        const j = await res.json();
+        if (!j.ok) throw new Error(j.error || '讀取失敗');
+        data = j.data;
+        tab = data.tab;
+        render();
+      } catch (e) {
+        $('#meta').textContent = (data ? '更新失敗，顯示的是上一次的資料：' : '讀取失敗：') + e.message;
+      } finally {
+        busy = false;
+        $('#refresh').disabled = false;
+        $('#refresh').textContent = '重新整理';
+      }
+    }
+
+    function render() {
+      const t = new Date(data.readAt);
+      $('#meta').textContent = '「' + data.tab + '」，' + (t.getMonth() + 1) + '/' + t.getDate() + ' ' +
+        t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') + ' 更新（每分鐘自動更新）';
+      const sel = $('#tabSel');
+      sel.hidden = data.tabs.length < 2;
+      sel.innerHTML = data.tabs.map((x) => '<option' + (x === data.tab ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+
+      const hws = data.homeworks;
+      $('#pending').innerHTML = hws.length ? hws.map((hw, i) => ({ hw: hw, i: i })).reverse().map((o) => {
+        const pend = data.rows.filter((r) => r.s[o.i] === '未訂正' || r.s[o.i] === '缺交');
+        const blank = data.rows.filter((r) => !r.s[o.i]).length;
+        let body;
+        if (blank === data.rows.length) body = '<span class="muted">尚未登記</span>';
+        else if (!pend.length) body = '<span class="all-ok">全部完成</span>';
+        else body = pend.map((r) => '<span class="no ' + (r.s[o.i] === '缺交' ? 'miss' : 'fix') + '" title="' + esc(r.s[o.i]) + '">' + r.no + '</span>').join('');
+        return '<div class="pending-item"><h3>' + esc(o.hw) + '</h3><p>' + body + '</p></div>';
+      }).join('') : '<p class="muted">這個分頁還沒有作業。</p>';
+
+      const head = '<thead><tr><th scope="col">座號</th>' + hws.map((h) => '<th scope="col">' + esc(h) + '</th>').join('') + '</tr></thead>';
+      const body = '<tbody>' + data.rows.map((r) => '<tr data-no="' + r.no + '"><th scope="row">' + r.no + '</th>' +
+        r.s.map((v) => { const st = ST[v] || ST['']; return '<td><span class="st ' + st[0] + '">' + st[1] + '</span></td>'; }).join('') +
+        '</tr>').join('') + '</tbody>';
+      $('#table').innerHTML = head + body;
+      if ($('#q').value.trim()) lookup();
+    }
+
+    function lookup() {
+      const box = $('#result');
+      const m = $('#q').value.match(/\d+/);
+      document.querySelectorAll('tr.hl').forEach((tr) => tr.classList.remove('hl'));
+      if (!m) { box.innerHTML = $('#q').value.trim() ? '<p class="err">請輸入座號數字</p>' : ''; return; }
+      if (!data) return;
+      const no = Number(m[0]);
+      const r = data.rows.find((x) => x.no === no);
+      if (!r) { box.innerHTML = '<p class="err">找不到 ' + no + ' 號</p>'; return; }
+      const bad = data.homeworks.map((hw, i) => ({ hw: hw, st: r.s[i] })).filter((x) => x.st === '未訂正' || x.st === '缺交');
+      box.innerHTML = '<div class="card"><h3>' + no + ' 號' + (bad.length ? '<span class="count">' + bad.length + ' 項要處理</span>' : '') + '</h3>' +
+        (bad.length ? '<ul>' + bad.map((x) => '<li><span>' + esc(x.hw) + '</span><span class="st ' + (x.st === '缺交' ? 'st-miss' : 'st-fix') + '">' + x.st + '</span></li>').join('') + '</ul>'
+                    : '<p class="good">目前登記的作業都 OK</p>') + '</div>';
+      const tr = document.querySelector('tr[data-no="' + no + '"]');
+      if (tr) tr.classList.add('hl');
+      try { localStorage.setItem('hw704_no', String(no)); } catch (e) { /* ignore */ }
+    }
+
+    $('#lookup').addEventListener('submit', (e) => { e.preventDefault(); lookup(); });
+    $('#q').addEventListener('input', lookup);
+    $('#refresh').addEventListener('click', () => load(true));
+    $('#tabSel').addEventListener('change', (e) => { tab = e.target.value; load(true); });
+    setInterval(() => { if (document.visibilityState === 'visible') load(false); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(false); });
+    try { const saved = localStorage.getItem('hw704_no'); if (saved) $('#q').value = saved; } catch (e) { /* ignore */ }
+    load(false);
+  })();
+  </script>
+</body>
+</html>
